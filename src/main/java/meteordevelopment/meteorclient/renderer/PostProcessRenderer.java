@@ -17,6 +17,8 @@ public class PostProcessRenderer {
 
     @PreInit
     public static void init() {
+        if (mesh != null) return;
+
         mesh = new Mesh(DrawMode.Triangles, Mesh.Attrib.Vec2);
         mesh.begin();
 
@@ -28,6 +30,10 @@ public class PostProcessRenderer {
         );
 
         mesh.end();
+    }
+
+    public static boolean isInitialized() {
+        return mesh != null;
     }
 
     public static void beginRender() {

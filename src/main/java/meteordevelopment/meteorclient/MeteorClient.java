@@ -24,6 +24,7 @@ import meteordevelopment.meteorclient.systems.modules.misc.DiscordPresence;
 import meteordevelopment.meteorclient.renderer.Shaders;
 import meteordevelopment.meteorclient.renderer.Fonts;
 import meteordevelopment.meteorclient.renderer.Renderer2D;
+import meteordevelopment.meteorclient.renderer.PostProcessRenderer;
 import meteordevelopment.meteorclient.utils.PostInit;
 import meteordevelopment.meteorclient.utils.PreInit;
 import meteordevelopment.meteorclient.utils.ReflectInit;
@@ -34,6 +35,7 @@ import meteordevelopment.meteorclient.utils.misc.input.KeyAction;
 import meteordevelopment.meteorclient.utils.misc.input.KeyBinds;
 import meteordevelopment.meteorclient.utils.network.OnlinePlayers;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
+import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
 import meteordevelopment.meteorclient.utils.render.postprocess.PostProcessShaders;
 import meteordevelopment.orbit.EventBus;
@@ -117,9 +119,13 @@ public class MeteorClient {
         // Pre init
         ReflectInit.init(PreInit.class);
 
+        if (!PostProcessRenderer.isInitialized()) PostProcessRenderer.init();
+        if (!Rotations.isInitialized()) Rotations.init();;
+
         // NeoForge loads development mods through a union filesystem which is not
         // enumerable by Reflections. Keep this required renderer invariant intact
         // when core annotation discovery is unavailable.
+        if (!PostProcessRenderer.isInitialized()) PostProcessRenderer.init();
         if (PostProcessShaders.CHAMS == null) PostProcessShaders.init();
         if (MeteorExecutor.executor == null) MeteorExecutor.init();
         if (Shaders.TEXT == null) Shaders.init();

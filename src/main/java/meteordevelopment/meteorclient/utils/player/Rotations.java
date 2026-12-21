@@ -32,6 +32,7 @@ public class Rotations {
     public static int rotationTimer;
     private static float preYaw, prePitch;
     private static int i = 0;
+    private static boolean initialized = false;
 
     private static Rotation lastRotation;
     private static int lastRotationTimer;
@@ -43,7 +44,14 @@ public class Rotations {
 
     @PreInit
     public static void init() {
+        if (initialized) return;
+
+        initialized = true;
         MeteorClient.EVENT_BUS.subscribe(Rotations.class);
+    }
+
+    public static boolean isInitialized() {
+        return initialized;
     }
 
     public static void rotate(double yaw, double pitch, int priority, boolean clientSide, Runnable callback) {
