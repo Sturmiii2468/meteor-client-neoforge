@@ -69,6 +69,15 @@ public class Xray extends Module {
     }
 
     @Override
+    public void toggle() {
+        if (!isActive() && !MixinPlugin.supportsChunkRendering()) {
+            if (mc.world != null) warning(MixinPlugin.sodiumCompatibilityWarning());
+            return;
+        }
+        super.toggle();
+    }
+
+    @Override
     public void onActivate() {
         mc.worldRenderer.reload();
     }
@@ -80,6 +89,7 @@ public class Xray extends Module {
 
     @Override
     public WWidget getWidget(GuiTheme theme) {
+        if (!MixinPlugin.supportsChunkRendering()) return theme.label(MixinPlugin.sodiumCompatibilityWarning());
         if (MixinPlugin.isSodiumPresent) return theme.label("Warning: Due to Sodium in use, opacity is overridden to 0.");
         if (MixinPlugin.isIrisPresent && IrisApi.getInstance().isShaderPackInUse()) return theme.label("Warning: Due to shaders in use, opacity is overridden to 0.");
 
