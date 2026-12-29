@@ -7,7 +7,6 @@ package meteordevelopment.meteorclient.systems.modules.movement;
 
 import meteordevelopment.meteorclient.events.entity.BoatMoveEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
-import meteordevelopment.meteorclient.mixininterface.IVec3d;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.DoubleSetting;
 import meteordevelopment.meteorclient.settings.Setting;
@@ -61,7 +60,7 @@ public class BoatFly extends Module {
 
     @EventHandler
     private void onBoatMove(BoatMoveEvent event) {
-        if (event.boat.getControllingPassenger() != mc.player) return;
+        if (mc.player == null || event.boat.getControllingPassenger() != mc.player) return;
 
         event.boat.setYaw(mc.player.getYaw());
 
@@ -72,12 +71,16 @@ public class BoatFly extends Module {
         double velZ = vel.getZ();
 
         // Vertical movement
-        if (mc.options.jumpKey.isPressed()) velY += verticalSpeed.get() / 20;
-        if (mc.options.sprintKey.isPressed()) velY -= verticalSpeed.get() / 20;
-        else velY -= fallSpeed.get() / 20;
+        boolean ascend = mc.options.jumpKey.isPressed();
+        boolean descend = mc.options.sprintKey.isPressed();
+        if (ascend || descend) {
+            velY = ((ascend ? 1 : 0) - (descend ? 1 : 0)) * verticalSpeed.get() / 20.0;
+        } else {
+            velY = -fallSpeed.get() / 20.0;
+        }
 
         // Apply velocity
-        ((IVec3d) event.boat.getVelocity()).set(velX, velY, velZ);
+        event.boat.setVelocity(velX, velY, velZ);
     }
 
     @EventHandler
