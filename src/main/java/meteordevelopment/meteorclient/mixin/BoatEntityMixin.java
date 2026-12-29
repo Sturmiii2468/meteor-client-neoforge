@@ -10,12 +10,12 @@ import meteordevelopment.meteorclient.events.entity.BoatMoveEvent;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.movement.BoatFly;
 import net.minecraft.entity.vehicle.BoatEntity;
+import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BoatEntity.class)
 public abstract class BoatEntityMixin {
@@ -23,9 +23,18 @@ public abstract class BoatEntityMixin {
 
     @Shadow private boolean pressingRight;
 
-    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/vehicle/BoatEntity;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V"))
-    private void onTickInvokeMove(CallbackInfo info) {
-        MeteorClient.EVENT_BUS.post(BoatMoveEvent.get((BoatEntity) (Object) this));
+    // At the invocation the original movement vector is already on the stack.
+    // Pass the updated velocity explicitly rather than relying on in-place mutation.
+    @ModifyArg(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/vehicle/BoatEntity;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V"), index = 1)
+    private Vec3d onTickInvokeMove(Vec3d movement) {
+        BoatEntity boat = (BoatEntity) (Object) this;
+        MeteorClient.EVENT_BUS.post(BoatMoveEvent.get(boat));
+        if (MeteorClient.mc != null && MeteorClient.mc.player != null
+            && boat.getControllingPassenger() == MeteorClient.mc.player
+            && Modules.get() != null && Modules.get().isActive(BoatFly.class)) {
+            return boat.getVelocity();
+        }
+        return movement;
     }
 
     @Redirect(method = "updatePaddles", at = @At(value = "FIELD", target = "Lnet/minecraft/entity/vehicle/BoatEntity;pressingLeft:Z"))
