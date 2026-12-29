@@ -32,13 +32,16 @@ public class BlockIterator {
     private static int hRadius, vRadius;
 
     private static boolean disableCurrent;
+    private static boolean initialized;
 
     private BlockIterator() {
     }
 
     @PreInit
     public static void init() {
+        if (initialized) return;
         MeteorClient.EVENT_BUS.subscribe(BlockIterator.class);
+        initialized = true;
     }
 
     @EventHandler(priority = EventPriority.LOWEST - 1)

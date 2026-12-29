@@ -38,6 +38,7 @@ import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
 import meteordevelopment.meteorclient.utils.render.postprocess.PostProcessShaders;
+import meteordevelopment.meteorclient.utils.world.BlockIterator;
 import meteordevelopment.orbit.EventBus;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.EventPriority;
@@ -118,6 +119,8 @@ public class MeteorClient {
 
         // Pre init
         ReflectInit.init(PreInit.class);
+        // NeoForge's union filesystem can prevent annotation discovery.
+        BlockIterator.init();
 
         if (!PostProcessRenderer.isInitialized()) PostProcessRenderer.init();
         if (!Rotations.isInitialized()) Rotations.init();;
