@@ -50,7 +50,7 @@ public class ESPChunk {
     public void remove(BlockPos blockPos) {
         if (blocks != null) {
             ESPBlock block = blocks.remove(ESPBlock.getKey(blockPos));
-            if (block != null) block.group.remove(block);
+            if (block != null && block.group != null) block.group.remove(block);
         }
     }
 
@@ -88,7 +88,7 @@ public class ESPChunk {
 
     public static ESPChunk searchChunk(Chunk chunk, List<Block> blocks) {
         ESPChunk schunk = new ESPChunk(chunk.getPos().x, chunk.getPos().z);
-        if (schunk.shouldBeDeleted()) return schunk;
+        if (blocks.isEmpty() || mc.world == null || mc.player == null || schunk.shouldBeDeleted()) return schunk;
 
         BlockPos.Mutable blockPos = new BlockPos.Mutable();
 
@@ -100,7 +100,7 @@ public class ESPChunk {
                     blockPos.set(x, y, z);
                     BlockState bs = chunk.getBlockState(blockPos);
 
-                    if (blocks.contains(bs.getBlock())) schunk.add(blockPos, false);
+                    if (!bs.isAir() && blocks.contains(bs.getBlock())) schunk.add(blockPos, false);
                 }
             }
         }

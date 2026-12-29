@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.settings;
 
+import meteordevelopment.meteorclient.MeteorClient;
 import net.minecraft.block.Block;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
@@ -62,7 +63,11 @@ public class BlockListSetting extends Setting<List<Block>> {
     protected NbtCompound save(NbtCompound tag) {
         NbtList valueTag = new NbtList();
         for (Block block : get()) {
-            valueTag.add(NbtString.of(Registries.BLOCK.getId(block).toString()));
+            if (block == null) continue;
+            Identifier id = Registries.BLOCK.getId(block);
+            if (id != null && Registries.BLOCK.containsId(id) && Registries.BLOCK.get(id) == block) {
+                valueTag.add(NbtString.of(id.toString()));
+            }
         }
         tag.put("value", valueTag);
 
@@ -75,9 +80,13 @@ public class BlockListSetting extends Setting<List<Block>> {
 
         NbtList valueTag = tag.getList("value", 8);
         for (NbtElement tagI : valueTag) {
-            Block block = Registries.BLOCK.get(Identifier.of(tagI.asString()));
-
-            if (filter == null || filter.test(block)) get().add(block);
+            Identifier id = Identifier.tryParse(tagI.asString());
+            if (id == null || !Registries.BLOCK.containsId(id)) {
+                MeteorClient.LOG.warn("Ignoring unavailable block {} in setting {}", tagI.asString(), name);
+                continue;
+            }
+            Block block = Registries.BLOCK.get(id);
+            if (block != null && (filter == null || filter.test(block)) && !get().contains(block)) get().add(block);
         }
 
         return get();

@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.settings;
 
+import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.utils.misc.IChangeable;
 import meteordevelopment.meteorclient.utils.misc.ICopyable;
 import meteordevelopment.meteorclient.utils.misc.IGetter;
@@ -46,7 +47,11 @@ public class BlockDataSetting<T extends ICopyable<T> & ISerializable<T> & IChang
     protected NbtCompound save(NbtCompound tag) {
         NbtCompound valueTag = new NbtCompound();
         for (Block block : get().keySet()) {
-            valueTag.put(Registries.BLOCK.getId(block).toString(), get().get(block).toTag());
+            if (block == null || get().get(block) == null) continue;
+            Identifier id = Registries.BLOCK.getId(block);
+            if (id != null && Registries.BLOCK.containsId(id) && Registries.BLOCK.get(id) == block) {
+                valueTag.put(id.toString(), get().get(block).toTag());
+            }
         }
         tag.put("value", valueTag);
 
@@ -59,7 +64,13 @@ public class BlockDataSetting<T extends ICopyable<T> & ISerializable<T> & IChang
 
         NbtCompound valueTag = tag.getCompound("value");
         for (String key : valueTag.getKeys()) {
-            get().put(Registries.BLOCK.get(Identifier.of(key)), defaultData.get().copy().fromTag(valueTag.getCompound(key)));
+            Identifier id = Identifier.tryParse(key);
+            if (id == null || !Registries.BLOCK.containsId(id)) {
+                MeteorClient.LOG.warn("Ignoring unavailable block {} in setting {}", key, name);
+                continue;
+            }
+            Block block = Registries.BLOCK.get(id);
+            if (block != null) get().put(block, defaultData.get().copy().fromTag(valueTag.getCompound(key)));
         }
 
         return get();

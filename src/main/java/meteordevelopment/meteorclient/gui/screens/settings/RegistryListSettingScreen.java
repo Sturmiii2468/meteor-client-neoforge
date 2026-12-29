@@ -53,6 +53,16 @@ public abstract class RegistryListSettingScreen<T> extends WindowScreen {
             initWidgets(registry);
         };
 
+        // Clear all selected values, including entries hidden by the search filter.
+        WPressable deselectAll = add(theme.button("Deselect All")).expandX().widget();
+        deselectAll.action = () -> {
+            if (collection.isEmpty()) return;
+            collection.clear();
+            setting.onChanged();
+            table.clear();
+            initWidgets(registry);
+        };
+
         table = add(theme.table()).expandX().widget();
 
         initWidgets(registry);
