@@ -24,6 +24,8 @@ import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.meteorclient.utils.world.Dimension;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.block.Block;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.chunk.Chunk;
@@ -40,6 +42,7 @@ public class BlockESP extends Module {
     private final Setting<List<Block>> blocks = sgGeneral.add(new BlockListSetting.Builder()
         .name("blocks")
         .description("Blocks to search for.")
+        .filter(block -> block != null && !block.getDefaultState().isAir())
         .onChanged(blocks1 -> {
             if (isActive() && Utils.canUpdate()) onActivate();
         })
@@ -81,6 +84,13 @@ public class BlockESP extends Module {
     private final List<ESPGroup> groups = new UnorderedArrayList<>();
 
     private Dimension lastDimension;
+    private volatile long scanGeneration;
+
+    private static boolean isValidBlock(Block block) {
+        if (block == null || block.getDefaultState().isAir()) return false;
+        Identifier id = Registries.BLOCK.getId(block);
+        return id != null && Registries.BLOCK.containsId(id) && Registries.BLOCK.get(id) == block;
+    }
 
     public BlockESP() {
         super(Categories.Render, "block-esp", "Renders specified blocks through walls.");
@@ -90,12 +100,17 @@ public class BlockESP extends Module {
 
     @Override
     public void onActivate() {
+        // Missing IDs in older configs may already have been converted to air.
+        blocks.get().removeIf(block -> !isValidBlock(block));
+        blockConfigs.get().entrySet().removeIf(entry -> !isValidBlock(entry.getKey()) || entry.getValue() == null);
         synchronized (chunks) {
+            scanGeneration++;
             chunks.clear();
             groups.clear();
         }
 
-        for (Chunk chunk : Utils.chunks()) {
+        if (!Utils.canUpdate()) return;
+        if (!blocks.get().isEmpty()) for (Chunk chunk : Utils.chunks()) {
             searchChunk(chunk);
         }
 
@@ -105,6 +120,7 @@ public class BlockESP extends Module {
     @Override
     public void onDeactivate() {
         synchronized (chunks) {
+            scanGeneration++;
             chunks.clear();
             groups.clear();
         }
@@ -157,12 +173,17 @@ public class BlockESP extends Module {
     }
 
     private void searchChunk(Chunk chunk) {
+        List<Block> selected = blocks.get().stream().filter(BlockESP::isValidBlock).toList();
+        if (selected.isEmpty() || !Utils.canUpdate()) return;
+        long generation = scanGeneration;
+        var world = mc.world;
         MeteorExecutor.execute(() -> {
-            if (!isActive()) return;
-            ESPChunk schunk = ESPChunk.searchChunk(chunk, blocks.get());
+            if (!isActive() || generation != scanGeneration || mc.world != world || !Utils.canUpdate()) return;
+            ESPChunk schunk = ESPChunk.searchChunk(chunk, selected);
 
             if (schunk.size() > 0) {
                 synchronized (chunks) {
+                    if (!isActive() || generation != scanGeneration || mc.world != world) return;
                     chunks.put(chunk.getPos().toLong(), schunk);
                     schunk.update();
 
@@ -191,8 +212,11 @@ public class BlockESP extends Module {
         boolean removed = !added && !blocks.get().contains(event.newState.getBlock()) && blocks.get().contains(event.oldState.getBlock());
 
         if (added || removed) {
+            long generation = scanGeneration;
+            var world = mc.world;
             MeteorExecutor.execute(() -> {
                 synchronized (chunks) {
+                    if (!isActive() || generation != scanGeneration || mc.world != world || !Utils.canUpdate()) return;
                     ESPChunk chunk = chunks.get(key);
 
                     if (chunk == null) {
@@ -239,8 +263,9 @@ public class BlockESP extends Module {
 
                 if (chunk.shouldBeDeleted()) {
                     MeteorExecutor.execute(() -> {
+                        if (chunk.blocks == null) return;
                         for (ESPBlock block : chunk.blocks.values()) {
-                            block.group.remove(block, false);
+                            if (block.group != null) block.group.remove(block, false);
                             block.loaded = false;
                         }
                     });
