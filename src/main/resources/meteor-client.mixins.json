@@ -184,7 +184,9 @@
     "WorldChunkMixin",
     "WorldRendererAccessor",
     "WorldRendererMixin",
-    "YggdrasilMinecraftSessionServiceAccessor"
+    "YggdrasilMinecraftSessionServiceAccessor",
+    "sodium06.BlockRendererMixin",
+    "sodium06.BlockOcclusionCacheMixin"
   ],
   "injectors": {
     "defaultRequire": 1
