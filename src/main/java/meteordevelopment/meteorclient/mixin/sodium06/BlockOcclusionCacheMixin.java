@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockOcclusionCache", remap = false)
 public abstract class BlockOcclusionCacheMixin {
-    @Inject(method = "shouldDrawSide", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "shouldDrawSide", at = @At("RETURN"), cancellable = true, require = 1)
     private void meteor$drawXrayFaces(BlockState state, BlockView view, BlockPos pos, Direction facing, CallbackInfoReturnable<Boolean> cir) {
         if (Modules.get() == null) return;
         Xray xray = Modules.get().get(Xray.class);
