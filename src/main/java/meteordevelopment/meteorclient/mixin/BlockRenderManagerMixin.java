@@ -16,7 +16,7 @@ import net.minecraft.client.render.block.BlockRenderManager;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.BlockRenderView;
-import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
+import meteordevelopment.meteorclient.utils.render.OpacityVertexConsumer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -38,13 +38,7 @@ public abstract class BlockRenderManagerMixin {
         int alpha = Xray.getAlpha(state, pos);
         if (alpha <= 0 || alpha >= 255) return original;
 
-        return new VertexConsumerWrapper(original) {
-            @Override
-            public VertexConsumer color(int red, int green, int blue, int originalAlpha) {
-                parent.color(red, green, blue, Math.min(originalAlpha, alpha));
-                return this;
-            }
-        };
+        return new OpacityVertexConsumer(original, alpha);
     }
 
     @Inject(method = "renderDamage", at = @At("HEAD"), cancellable = true)
