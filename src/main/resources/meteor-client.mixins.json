@@ -155,6 +155,7 @@
     "ResourceReloadLoggerAccessor",
     "ScreenMixin",
     "SectionedEntityCacheAccessor",
+    "SectionBuilderMixin",
     "ShapeIndexBufferAccessor",
     "ShulkerBoxBlockMixin",
     "SignBlockEntityRendererMixin",
