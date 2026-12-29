@@ -155,6 +155,7 @@
     "ResourceReloadLoggerAccessor",
     "ScreenMixin",
     "SectionedEntityCacheAccessor",
+    "SectionBuilderMixin",
     "ShapeIndexBufferAccessor",
     "ShulkerBoxBlockMixin",
     "SignBlockEntityRendererMixin",
@@ -184,7 +185,10 @@
     "WorldChunkMixin",
     "WorldRendererAccessor",
     "WorldRendererMixin",
-    "YggdrasilMinecraftSessionServiceAccessor"
+    "YggdrasilMinecraftSessionServiceAccessor",
+    "sodium06.BlockRendererMixin",
+    "sodium06.BlockOcclusionCacheMixin",
+    "sodium06.ChunkBuilderMeshingTaskMixin"
   ],
   "injectors": {
     "defaultRequire": 1
