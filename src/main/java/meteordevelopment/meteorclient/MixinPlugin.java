@@ -6,6 +6,8 @@
 package meteordevelopment.meteorclient;
 
 import meteordevelopment.meteorclient.asm.Asm;
+import meteordevelopment.meteorclient.compat.SodiumCompatibility;
+import org.slf4j.LoggerFactory;
 import net.neoforged.fml.loading.LoadingModList;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -25,6 +27,8 @@ public class MixinPlugin implements IMixinConfigPlugin {
     private static boolean isOriginsPresent;
     private static boolean isIndigoPresent;
     public static boolean isSodiumPresent;
+    private static String sodiumVersion;
+    private static boolean sodiumRendererSupported;
     private static boolean isCanvasPresent;
     private static boolean isLithiumPresent;
     public static boolean isIrisPresent;
@@ -41,6 +45,18 @@ public class MixinPlugin implements IMixinConfigPlugin {
         isIndigoPresent = isModLoaded("fabric-renderer-indigo");
         isOriginsPresent = isModLoaded("origins");
         isSodiumPresent = isModLoaded("sodium");
+        if (isSodiumPresent) {
+            sodiumVersion = LoadingModList.get().getMods().stream()
+                .filter(mod -> mod.getModId().equals("sodium"))
+                .map(mod -> mod.getVersion().toString())
+                .findFirst().orElse("unknown");
+            sodiumRendererSupported = SodiumCompatibility.supports(sodiumVersion);
+            if (sodiumRendererSupported) {
+                LoggerFactory.getLogger("Meteor Client").info("Enabling Sodium rendering adapter for {}", sodiumVersion);
+            } else {
+                LoggerFactory.getLogger("Meteor Client").warn("Unsupported Sodium version {}; Xray and WallHack are unavailable.", sodiumVersion);
+            }
+        }
         isCanvasPresent = isModLoaded("canvas");
         isLithiumPresent = isModLoaded("lithium");
         isIrisPresent = isModLoaded("iris");
@@ -53,6 +69,14 @@ public class MixinPlugin implements IMixinConfigPlugin {
     private static boolean isModLoaded(String id) {
         LoadingModList mods = LoadingModList.get();
         return mods != null && mods.getModFileById(id) != null;
+    }
+
+    public static boolean supportsChunkRendering() {
+        return !isSodiumPresent || sodiumRendererSupported;
+    }
+
+    public static String sodiumCompatibilityWarning() {
+        return "Unsupported Sodium version (" + sodiumVersion + "). Use 0.6.13, 0.8.13 or 0.8.15.";
     }
 
     @Override
@@ -68,8 +92,11 @@ public class MixinPlugin implements IMixinConfigPlugin {
         else if (mixinClassName.endsWith("PlayerEntityRendererMixin")) {
             return !isOriginsPresent;
         }
-        else if (mixinClassName.startsWith(mixinPackage + ".sodium")) {
-            return isSodiumPresent;
+        else if (mixinClassName.startsWith(mixinPackage + ".sodium06.")) {
+            return isSodiumPresent && sodiumRendererSupported;
+        }
+        else if (mixinClassName.startsWith(mixinPackage + ".sodium.")) {
+            return false;
         }
         else if (mixinClassName.startsWith(mixinPackage + ".indigo")) {
             return isIndigoPresent;
